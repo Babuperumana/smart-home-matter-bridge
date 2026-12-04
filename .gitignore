@@ -1,0 +1,19 @@
+# Dependencies & Data
+node_modules/
+backend/node_modules/
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets & Environment Files
+.env
+backend/.env
+docker/.env
+docker/mosquitto/config/passwd
+docker/mosquitto/data/
+docker/mosquitto/log/
+
+# OS & Editor
+.DS_Store
+*.log

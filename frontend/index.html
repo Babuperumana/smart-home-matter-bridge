@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Home &amp; Matter Bridge Hub</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Smart Home Hub</h1>
+        <span class="subtitle">Matter Bridge &amp; MQTT Control Center</span>
+      </div>
+    </div>
+
+    <div class="topbar-status">
+      <div id="mqttBadge" class="status-pill status-offline">
+        <span class="dot"></span>
+        <span id="mqttBadgeText">MQTT Offline</span>
+      </div>
+      <div id="socketBadge" class="status-pill status-offline">
+        <span class="dot"></span>
+        <span id="socketBadgeText">WS Disconnected</span>
+      </div>
+      <a id="matterBridgeLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm hidden">Matter Bridge UI</a>
+      <button id="themeToggleBtn" class="icon-btn" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+        <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+        <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="hidden">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <button id="apiKeyBtn" class="btn btn-secondary btn-sm">API Key</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs" aria-label="Primary Navigation">
+    <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
+    <button class="nav-tab" data-tab="sensors">Sensors &amp; IR</button>
+    <button class="nav-tab" data-tab="devices">Device Manager</button>
+    <button class="nav-tab" data-tab="schedules">Schedules</button>
+    <button class="nav-tab" data-tab="api">API &amp; Logs</button>
+  </nav>
+
+  <main class="container">
+    <!-- Summary KPI Strip -->
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Active Switches</span>
+        <strong id="kpiActiveSwitches" class="kpi-value">0 / 0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Boards Online</span>
+        <strong id="kpiOnlineBoards" class="kpi-value">0 / 0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Free Matter Slots</span>
+        <strong id="kpiFreeMatter" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Active Cron Jobs</span>
+        <strong id="kpiSchedules" class="kpi-value">0</strong>
+      </div>
+    </section>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <!-- Scenes & Master All-OFF Bar -->
+      <div class="scenes-bar">
+        <div class="scenes-left">
+          <span class="scenes-title">Scenes</span>
+          <div id="scenesChips" class="scenes-chips"></div>
+          <button id="openNewSceneBtn" class="btn btn-secondary btn-sm">+ Scene</button>
+        </div>
+        <div class="scenes-actions">
+          <button id="allLightsOffBtn" class="btn btn-secondary btn-sm" title="Turn OFF all switches except pumps &amp; gates">Away (Keep Gate/Pump)</button>
+          <button id="masterAllOffBtn" class="btn btn-danger btn-sm">Master All OFF</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group" id="roomFilterBar">
+          <button class="filter-chip active" data-room="ALL">All Rooms</button>
+          <button class="filter-chip" data-room="LOCAL">Local LAN</button>
+          <button class="filter-chip" data-room="REMOTE">Remote Internet</button>
+        </div>
+        <div class="search-wrap">
+          <input type="search" id="searchInput" placeholder="Search switches, rooms, or topics..." />
+          <button id="refreshAllBtn" class="btn btn-secondary btn-sm">Sync States</button>
+        </div>
+      </div>
+
+      <div id="boardsGrid" class="boards-grid">
+        <div class="empty-state">Connecting to Smart Home Hub...</div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SENSORS, AUTOMATION & IR BLASTER -->
+    <section id="tab-sensors" class="tab-panel">
+      <div class="split-layout">
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Energy Monitor (PZEM-004T)</h2>
+            <span class="badge" id="energyBoardBadge">Waiting telemetry...</span>
+          </div>
+          <div class="sensor-stats-grid" id="energyStatsGrid">
+            <div class="mini-stat"><span>Voltage</span><strong id="valVoltage">-- V</strong></div>
+            <div class="mini-stat"><span>Current</span><strong id="valCurrent">-- A</strong></div>
+            <div class="mini-stat"><span>Power</span><strong id="valPower">-- W</strong></div>
+            <div class="mini-stat"><span>Today</span><strong id="valEnergy">-- kWh</strong></div>
+          </div>
+          <div class="code-block-wrap">
+            <span class="code-label">Recent Power Trend (W)</span>
+            <div id="energyBars" class="energy-bars"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Water Tank &amp; Auto Cut-off</h2>
+            <span class="badge" id="tankBoardBadge">Waiting telemetry...</span>
+          </div>
+          <div class="tank-visual-wrap">
+            <div class="tank-bar-bg">
+              <div id="tankFillBar" class="tank-bar-fill" style="height: 0%"></div>
+            </div>
+            <div class="tank-info">
+              <strong id="valTankPct" style="font-size:1.8rem;">--%</strong>
+              <span class="muted" id="valTankDist">Distance: -- cm</span>
+            </div>
+          </div>
+          <div id="automationRulesList" class="manager-list" style="margin-top:14px;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <div class="card-header-row">
+          <div>
+            <h2>ESP32-S3 IR Blaster (AC &amp; TV Control)</h2>
+            <p class="muted" style="margin:0;">Point any remote at the ESP32-S3 IR receiver to learn codes live below.</p>
+          </div>
+          <div class="btn-row">
+            <span id="irLearnedBadge" class="badge hidden"></span>
+            <button id="openAddIrBtn" class="btn btn-primary btn-sm">+ Add IR Remote</button>
+          </div>
+        </div>
+        <div id="irRemotesGrid" class="boards-grid" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DEVICE MANAGER -->
+    <section id="tab-devices" class="tab-panel">
+      <div class="split-layout">
+        <div class="card">
+          <h2>Add New ESP8266 / ESP32 Board</h2>
+          <p class="muted">Add a new local or remote Tasmota node dynamically. Free Matter endpoints (<code>b6_r1</code>..<code>b20_r4</code>) are assigned automatically.</p>
+          <form id="addBoardForm" class="stack-form">
+            <label>
+              Board Name
+              <input type="text" name="name" placeholder="e.g., Terrace Lights Board" required />
+            </label>
+            <div class="form-row">
+              <label>
+                Room Name
+                <input type="text" name="room" placeholder="e.g., Terrace" required />
+              </label>
+              <label>
+                MQTT Topic
+                <input type="text" name="mqtt_topic" placeholder="e.g., board6" pattern="[a-zA-Z0-9_-]{2,40}" required />
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                Location Type
+                <select name="location_type">
+                  <option value="local">Local LAN (Home Wi-Fi)</option>
+                  <option value="remote">Remote Internet (External Wi-Fi)</option>
+                </select>
+              </label>
+              <label>
+                Relay Channels
+                <select name="relay_count">
+                  <option value="4" selected>4 Relays (Standard NodeMCU)</option>
+                  <option value="2">2 Relays</option>
+                  <option value="1">1 Relay</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Board Without Restart</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Configured Boards</h2>
+          <div id="deviceManagerList" class="manager-list"></div>
+        </div>
+      </div>
+
+      <!-- Auto Tasmota Backups Card -->
+      <div class="card" style="margin-top:18px;">
+        <div class="card-header-row">
+          <div>
+            <h2>Tasmota Auto Config Backups (.dmp)</h2>
+            <p class="muted" style="margin:0;">Automatic weekly backup runs every Sunday 03:00 AM. Restore onto any replacement ESP8266 via Tasmota &rarr; Restore Configuration.</p>
+          </div>
+          <button id="runBackupNowBtn" class="btn btn-primary btn-sm">Backup All Boards Now</button>
+        </div>
+        <div id="backupsList" class="manager-list" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCHEDULES -->
+    <section id="tab-schedules" class="tab-panel">
+      <div class="split-layout">
+        <div class="card">
+          <h2>Create Cron Schedule</h2>
+          <p class="muted">Runs natively on the Raspberry Pi 5 hub in SQLite + <code>node-cron</code>.</p>
+          <form id="addScheduleForm" class="stack-form">
+            <label>
+              Schedule Name
+              <input type="text" name="name" placeholder="e.g., Evening Porch Lights ON" required />
+            </label>
+            <label>
+              Target Switch
+              <select name="relay_id" id="scheduleRelaySelect" required></select>
+            </label>
+            <div class="form-row">
+              <label>
+                Action
+                <select name="action">
+                  <option value="ON">Turn ON</option>
+                  <option value="OFF">Turn OFF</option>
+                  <option value="TOGGLE">TOGGLE</option>
+                </select>
+              </label>
+              <label>
+                Quick Preset
+                <select id="cronPresetSelect">
+                  <option value="">-- Choose Preset --</option>
+                  <option value="30 18 * * *">Daily at 6:30 PM</option>
+                  <option value="0 6 * * *">Daily at 6:00 AM</option>
+                  <option value="0 23 * * *">Daily at 11:00 PM</option>
+                  <option value="0 7 * * 1-5">Weekdays at 7:00 AM</option>
+                  <option value="*/30 * * * *">Every 30 Minutes</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              Cron Expression (Min Hour Day Month Weekday)
+              <input type="text" name="cron_expression" id="cronExpressionInput" placeholder="30 18 * * *" required />
+            </label>
+            <button type="submit" class="btn btn-primary">Save Schedule</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Active &amp; Saved Schedules</h2>
+          <div id="schedulesList" class="manager-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: API TESTER & LOGS -->
+    <section id="tab-api" class="tab-panel">
+      <div class="split-layout">
+        <div class="card">
+          <h2>REST API Tester (Bots &amp; Webhooks)</h2>
+          <p class="muted">Test the exact endpoints used by Baileys WhatsApp Bot, Telegram Bot, and external scripts.</p>
+          <form id="apiTesterForm" class="stack-form">
+            <div class="form-row">
+              <label>
+                Target Switch
+                <select id="apiTestRelaySelect"></select>
+              </label>
+              <label>
+                Command State
+                <select id="apiTestStateSelect">
+                  <option value="ON">ON</option>
+                  <option value="OFF">OFF</option>
+                  <option value="TOGGLE">TOGGLE</option>
+                </select>
+              </label>
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Send POST /api/control</button>
+              <button type="button" id="apiTestStatusBtn" class="btn btn-secondary">Send GET /api/status</button>
+              <button type="button" id="testWebhookAlertBtn" class="btn btn-secondary">Test Watchdog Alert</button>
+            </div>
+          </form>
+          <div class="code-block-wrap">
+            <span class="code-label">cURL Preview</span>
+            <pre id="curlPreview" class="code-block"></pre>
+          </div>
+          <div class="code-block-wrap">
+            <span class="code-label">Live JSON Response</span>
+            <pre id="apiResponseOutput" class="code-block">Click a button above to test...</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Recent Activity Logs</h2>
+            <button id="refreshLogsBtn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div id="logsList" class="logs-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Relay Modal -->
+  <div id="editRelayModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Edit Switch &amp; Matter Endpoint</h3>
+      <form id="editRelayForm" class="stack-form">
+        <input type="hidden" name="id" />
+        <label>
+          Switch Name
+          <input type="text" name="name" required />
+        </label>
+        <div class="form-row">
+          <label>
+            Icon
+            <select name="icon">
+              <option value="bulb">Light Bulb</option>
+              <option value="fan">Ceiling / Exhaust Fan</option>
+              <option value="plug">Power Socket / Plug</option>
+              <option value="tv">TV / Media</option>
+              <option value="ac">AC / Heavy Load</option>
+              <option value="pump">Water Pump</option>
+              <option value="gate">Gate / Lock</option>
+            </select>
+          </label>
+          <label>
+            Matter Endpoint Name (e.g. b1_r1)
+            <input type="text" name="matter_endpoint" placeholder="Leave blank to unmap" />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="editRelayModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Board Modal -->
+  <div id="editBoardModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Edit Board Details</h3>
+      <form id="editBoardForm" class="stack-form">
+        <input type="hidden" name="id" />
+        <label>
+          Board Name
+          <input type="text" name="name" required />
+        </label>
+        <div class="form-row">
+          <label>
+            Room Name
+            <input type="text" name="room" required />
+          </label>
+          <label>
+            MQTT Topic
+            <input type="text" name="mqtt_topic" pattern="[a-zA-Z0-9_-]{2,40}" required />
+          </label>
+        </div>
+        <label>
+          Location Type
+          <select name="location_type">
+            <option value="local">Local LAN</option>
+            <option value="remote">Remote Internet</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="editBoardModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Board</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Scene Modal -->
+  <div id="newSceneModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Create Quick Scene</h3>
+      <form id="newSceneForm" class="stack-form">
+        <label>
+          Scene Name
+          <input type="text" name="name" placeholder="e.g., Movie Night" required />
+        </label>
+        <label>
+          Select Switches &amp; Target State
+          <div id="sceneActionsBuilder" class="scene-builder-list"></div>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="newSceneModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Scene</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add IR Remote Modal -->
+  <div id="addIrModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Add IR Remote Button Set</h3>
+      <form id="addIrForm" class="stack-form">
+        <label>
+          Remote Name
+          <input type="text" name="name" placeholder="e.g., Bedroom Sony TV" required />
+        </label>
+        <div class="form-row">
+          <label>
+            Room
+            <input type="text" name="room" value="Living Room" required />
+          </label>
+          <label>
+            Type
+            <select name="device_type">
+              <option value="tv">TV</option>
+              <option value="ac">AC</option>
+              <option value="fan">IR Fan</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Buttons JSON (<code>[{&quot;label&quot;,&quot;command&quot;,&quot;payload&quot;}]</code>)
+          <textarea name="buttons_json" rows="4" required>[{"label":"Power","command":"IRsend","payload":{"Protocol":"NEC","Bits":32,"Data":"0x20DF10EF"}}]</textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="addIrModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save IR Remote</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- API Key Auth Modal -->
+  <div id="apiKeyModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Hub Access Authentication</h3>
+      <p class="muted">Enter your <code>API_KEY</code> (from <code>.env</code>) to control devices and connect live Socket.IO sync. Stored locally in your browser.</p>
+      <form id="apiKeyForm" class="stack-form">
+        <label>
+          API Key
+          <input type="password" id="apiKeyInput" placeholder="Paste API_KEY here..." required autocomplete="off" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="apiKeyModal">Close</button>
+          <button type="submit" class="btn btn-primary">Connect Hub</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

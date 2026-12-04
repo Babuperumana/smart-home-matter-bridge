@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b111e"/>
+      <stop offset="100%" stop-color="#111a2e"/>
+    </linearGradient>
+    <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background & Grid -->
+  <rect width="1200" height="680" fill="url(#bgGrad)"/>
+  <g stroke="#1c2944" stroke-width="1" opacity="0.55">
+    <path d="M0 80 H1200 M0 160 H1200 M0 240 H1200 M0 320 H1200 M0 400 H1200 M0 480 H1200 M0 560 H1200"/>
+    <path d="M120 0 V680 M240 0 V680 M360 0 V680 M480 0 V680 M600 0 V680 M720 0 V680 M840 0 V680 M960 0 V680 M1080 0 V680"/>
+  </g>
+
+  <!-- Title -->
+  <text x="600" y="42" text-anchor="middle" fill="#eef3fb" font-size="24" font-weight="700">NodeMCU ESP8266 (CH340) — 4-Relay + 4x TTP223 Touch Wiring Schematic</text>
+  <text x="600" y="68" text-anchor="middle" fill="#93a4c3" font-size="14">Exact GPIO Pinout • Offline Instant Switching • Flash Last-State Memory (PowerOnState 3)</text>
+
+  <!-- LEFT: 4-Channel 5V Relay Module -->
+  <rect x="45" y="110" width="290" height="330" rx="14" fill="#141e33" stroke="#3b82f6" stroke-width="2"/>
+  <text x="190" y="142" text-anchor="middle" fill="#eef3fb" font-size="17" font-weight="700">4-Channel 5V Relay Module</text>
+  <text x="190" y="162" text-anchor="middle" fill="#93a4c3" font-size="12">(Optocoupler Active-LOW • Relay_i1..4)</text>
+
+  <!-- Relay Terminal Pins (Right Edge of Relay Box) -->
+  <g font-size="13" font-weight="600">
+    <rect x="245" y="185" width="75" height="28" rx="6" fill="#1c2944" stroke="#3b82f6"/><text x="282" y="204" text-anchor="middle" fill="#93c5fd">IN1</text>
+    <rect x="245" y="225" width="75" height="28" rx="6" fill="#1c2944" stroke="#3b82f6"/><text x="282" y="244" text-anchor="middle" fill="#93c5fd">IN2</text>
+    <rect x="245" y="265" width="75" height="28" rx="6" fill="#1c2944" stroke="#3b82f6"/><text x="282" y="284" text-anchor="middle" fill="#93c5fd">IN3</text>
+    <rect x="245" y="305" width="75" height="28" rx="6" fill="#1c2944" stroke="#3b82f6"/><text x="282" y="324" text-anchor="middle" fill="#93c5fd">IN4</text>
+    <rect x="245" y="352" width="75" height="28" rx="6" fill="#2a161b" stroke="#ef4444"/><text x="282" y="371" text-anchor="middle" fill="#fca5a5">VCC (5V)</text>
+    <rect x="245" y="392" width="75" height="28" rx="6" fill="#18202c" stroke="#64748b"/><text x="282" y="411" text-anchor="middle" fill="#cbd5e1">GND</text>
+  </g>
+
+  <!-- Relay Channel Labels (Left inside Relay Box) -->
+  <g font-size="12" fill="#cbd5e1">
+    <rect x="65" y="185" width="155" height="28" rx="6" fill="#19253e"/><text x="142" y="204" text-anchor="middle">CH1 Load (COM / NO)</text>
+    <rect x="65" y="225" width="155" height="28" rx="6" fill="#19253e"/><text x="142" y="244" text-anchor="middle">CH2 Load (COM / NO)</text>
+    <rect x="65" y="265" width="155" height="28" rx="6" fill="#19253e"/><text x="142" y="284" text-anchor="middle">CH3 Load (COM / NO)</text>
+    <rect x="65" y="305" width="155" height="28" rx="6" fill="#19253e"/><text x="142" y="324" text-anchor="middle">CH4 Load (COM / NO)</text>
+  </g>
+
+  <!-- External 5V PSU Box -->
+  <rect x="45" y="475" width="290" height="125" rx="14" fill="#141e33" stroke="#ef4444" stroke-width="2"/>
+  <text x="190" y="505" text-anchor="middle" fill="#fca5a5" font-size="16" font-weight="700">External 5V 2A Power Supply</text>
+  <text x="190" y="526" text-anchor="middle" fill="#93a4c3" font-size="12">Powers Relay Coils Directly + NodeMCU VIN</text>
+  <rect x="75" y="546" width="95" height="30" rx="6" fill="#2a161b" stroke="#ef4444"/><text x="122" y="566" text-anchor="middle" fill="#fca5a5" font-size="13" font-weight="700">+5V OUT</text>
+  <rect x="205" y="546" width="95" height="30" rx="6" fill="#18202c" stroke="#94a3b8"/><text x="252" y="566" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="700">Common GND</text>
+
+  <!-- CENTER: NodeMCU ESP8266 CH340 -->
+  <rect x="455" y="110" width="290" height="490" rx="16" fill="#162138" stroke="#10b981" stroke-width="2.5" filter="url(#glow)"/>
+  <rect x="525" y="130" width="150" height="72" rx="8" fill="#1f2d4a" stroke="#475569"/>
+  <text x="600" y="162" text-anchor="middle" fill="#eef3fb" font-size="15" font-weight="700">ESP-12E</text>
+  <text x="600" y="182" text-anchor="middle" fill="#93a4c3" font-size="11">NodeMCU CH340</text>
+
+  <!-- Left Pins on NodeMCU (Relays + 5V/GND) -->
+  <g font-size="12" font-weight="700">
+    <rect x="468" y="220" width="118" height="30" rx="6" fill="#1c2944" stroke="#3b82f6"/><text x="527" y="240" text-anchor="middle" fill="#60a5fa">D1 (GPIO5)</text>
+    <rect x="468" y="262" width="118" height="30" rx="6" fill="#1c2944" stroke="#3b82f6"/><text x="527" y="282" text-anchor="middle" fill="#60a5fa">D2 (GPIO4)</text>
+    <rect x="468" y="304" width="118" height="30" rx="6" fill="#1c2944" stroke="#3b82f6"/><text x="527" y="324" text-anchor="middle" fill="#60a5fa">D5 (GPIO14)</text>
+    <rect x="468" y="346" width="118" height="30" rx="6" fill="#1c2944" stroke="#3b82f6"/><text x="527" y="366" text-anchor="middle" fill="#60a5fa">D6 (GPIO12)</text>
+    <rect x="468" y="455" width="118" height="30" rx="6" fill="#2a161b" stroke="#ef4444"/><text x="527" y="475" text-anchor="middle" fill="#fca5a5">VIN (5V)</text>
+    <rect x="468" y="497" width="118" height="30" rx="6" fill="#18202c" stroke="#94a3b8"/><text x="527" y="517" text-anchor="middle" fill="#cbd5e1">GND</text>
+  </g>
+
+  <!-- Right Pins on NodeMCU (TTP223 Touch + 3V3 + GND) -->
+  <g font-size="12" font-weight="700">
+    <rect x="614" y="220" width="118" height="30" rx="6" fill="#132d27" stroke="#10b981"/><text x="673" y="240" text-anchor="middle" fill="#34d399">D7 (GPIO13)</text>
+    <rect x="614" y="262" width="118" height="30" rx="6" fill="#2c2210" stroke="#f59e0b"/><text x="673" y="282" text-anchor="middle" fill="#fbbf24">D3 (GPIO0)*</text>
+    <rect x="614" y="304" width="118" height="30" rx="6" fill="#2c2210" stroke="#f59e0b"/><text x="673" y="324" text-anchor="middle" fill="#fbbf24">D4 (GPIO2)*</text>
+    <rect x="614" y="346" width="118" height="30" rx="6" fill="#132d27" stroke="#10b981"/><text x="673" y="366" text-anchor="middle" fill="#34d399">D0 (GPIO16)</text>
+    <rect x="614" y="455" width="118" height="30" rx="6" fill="#2a1e12" stroke="#fb923c"/><text x="673" y="475" text-anchor="middle" fill="#fdba74">3V3 (3.3V)</text>
+    <rect x="614" y="497" width="118" height="30" rx="6" fill="#18202c" stroke="#94a3b8"/><text x="673" y="517" text-anchor="middle" fill="#cbd5e1">GND</text>
+  </g>
+
+  <!-- USB Port at Bottom of NodeMCU -->
+  <rect x="565" y="575" width="70" height="25" rx="4" fill="#334155" stroke="#94a3b8"/>
+  <text x="600" y="592" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">Micro-USB</text>
+
+  <!-- RIGHT: 4x TTP223 Capacitive Touch Sensors -->
+  <g>
+    <!-- Touch 1 -->
+    <rect x="865" y="110" width="290" height="90" rx="12" fill="#141e33" stroke="#10b981" stroke-width="2"/>
+    <text x="1040" y="138" text-anchor="middle" fill="#34d399" font-size="15" font-weight="700">TTP223 Touch 1 (CH1)</text>
+    <text x="1040" y="158" text-anchor="middle" fill="#93a4c3" font-size="11">Switch_n1 • Pad A Bridged • Pad B Open</text>
+    <text x="880" y="136" fill="#fdba74" font-size="11" font-weight="700">VCC (3.3V)</text>
+    <text x="880" y="160" fill="#34d399" font-size="11" font-weight="700">I/O OUT</text>
+    <text x="880" y="184" fill="#cbd5e1" font-size="11" font-weight="700">GND</text>
+
+    <!-- Touch 2 -->
+    <rect x="865" y="218" width="290" height="90" rx="12" fill="#141e33" stroke="#f59e0b" stroke-width="2"/>
+    <text x="1040" y="246" text-anchor="middle" fill="#fbbf24" font-size="15" font-weight="700">TTP223 Touch 2 (CH2)*</text>
+    <text x="1040" y="266" text-anchor="middle" fill="#93a4c3" font-size="11">Switch_n2 • Pad A Bridged (Boot-Safe)</text>
+    <text x="880" y="244" fill="#fdba74" font-size="11" font-weight="700">VCC (3.3V)</text>
+    <text x="880" y="268" fill="#fbbf24" font-size="11" font-weight="700">I/O OUT</text>
+    <text x="880" y="292" fill="#cbd5e1" font-size="11" font-weight="700">GND</text>
+
+    <!-- Touch 3 -->
+    <rect x="865" y="326" width="290" height="90" rx="12" fill="#141e33" stroke="#f59e0b" stroke-width="2"/>
+    <text x="1040" y="354" text-anchor="middle" fill="#fbbf24" font-size="15" font-weight="700">TTP223 Touch 3 (CH3)*</text>
+    <text x="1040" y="374" text-anchor="middle" fill="#93a4c3" font-size="11">Switch_n3 • Pad A Bridged (Boot-Safe)</text>
+    <text x="880" y="352" fill="#fdba74" font-size="11" font-weight="700">VCC (3.3V)</text>
+    <text x="880" y="376" fill="#fbbf24" font-size="11" font-weight="700">I/O OUT</text>
+    <text x="880" y="400" fill="#cbd5e1" font-size="11" font-weight="700">GND</text>
+
+    <!-- Touch 4 -->
+    <rect x="865" y="434" width="290" height="90" rx="12" fill="#141e33" stroke="#10b981" stroke-width="2"/>
+    <text x="1040" y="462" text-anchor="middle" fill="#34d399" font-size="15" font-weight="700">TTP223 Touch 4 (CH4)</text>
+    <text x="1040" y="482" text-anchor="middle" fill="#93a4c3" font-size="11">Switch_n4 • Pad A Bridged • Pad B Open</text>
+    <text x="880" y="460" fill="#fdba74" font-size="11" font-weight="700">VCC (3.3V)</text>
+    <text x="880" y="484" fill="#34d399" font-size="11" font-weight="700">I/O OUT</text>
+    <text x="880" y="508" fill="#cbd5e1" font-size="11" font-weight="700">GND</text>
+  </g>
+
+  <!-- WIRES: Left (NodeMCU <-> Relays & 5V PSU) -->
+  <g fill="none" stroke-width="3" stroke-linecap="round">
+    <!-- Signal wires -->
+    <path d="M468 235 H400 V199 H320" stroke="#60a5fa"/>
+    <path d="M468 277 H412 V239 H320" stroke="#38bdf8"/>
+    <path d="M468 319 H424 V279 H320" stroke="#818cf8"/>
+    <path d="M468 361 H436 V319 H320" stroke="#a78bfa"/>
+    <!-- 5V Power wires -->
+    <path d="M122 546 V455 H360 V366 H320" stroke="#ef4444"/>
+    <path d="M360 470 H468" stroke="#ef4444"/>
+    <!-- GND wires -->
+    <path d="M252 546 V512 H380 V406 H320" stroke="#94a3b8"/>
+    <path d="M380 512 H468" stroke="#94a3b8"/>
+  </g>
+
+  <!-- WIRES: Right (NodeMCU <-> TTP223 Sensors) -->
+  <g fill="none" stroke-width="3" stroke-linecap="round">
+    <!-- Touch signal wires -->
+    <path d="M732 235 H775 V156 H865" stroke="#34d399"/>
+    <path d="M732 277 H790 V264 H865" stroke="#fbbf24"/>
+    <path d="M732 319 H805 V372 H865" stroke="#f59e0b"/>
+    <path d="M732 361 H820 V480 H865" stroke="#10b981"/>
+    <!-- 3.3V bus -->
+    <path d="M732 470 H838 V132 H865" stroke="#fb923c" stroke-dasharray="6,3"/>
+    <path d="M838 240 H865 M838 348 H865 M838 456 H865" stroke="#fb923c" stroke-dasharray="6,3"/>
+    <!-- GND bus -->
+    <path d="M732 512 H852 V180 H865" stroke="#94a3b8" stroke-dasharray="6,3"/>
+    <path d="M852 288 H865 M852 396 H865 M852 504 H865" stroke="#94a3b8" stroke-dasharray="6,3"/>
+  </g>
+
+  <!-- Critical Warning Callout Footer -->
+  <rect x="45" y="616" width="1110" height="46" rx="10" fill="#2c2210" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="600" y="644" text-anchor="middle" fill="#fde68a" font-size="13.5" font-weight="600">
+    * Boot Safety &amp; Last-State Memory: Bridge Pad A on all 4 TTP223 modules (Active-LOW, Pad B OPEN) + set SwitchMode 3, SaveState 1, SaveData 1, PowerOnState 3 in Tasmota.
+  </text>
+</svg>

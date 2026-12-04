@@ -1,0 +1,159 @@
+================================================================================
+ESP32-S3-WROOM-1-N16R8 MASTER MATTER BRIDGE CONFIGURATION (tasmota32s3)
+================================================================================
+Architecture:
+  - Firmware : tasmota32s3 (v14.x+ with Matter & Berry scripting enabled)
+  - Role     : Pure Matter Bridge using 32 Virtual Relay (`v_relay`) endpoints
+               connected via MQTT to the Raspberry Pi 5 Mosquitto + Node.js Hub.
+  - Why `v_relay` over MQTT instead of `http://` remote endpoints?
+      1. Works identically for BOTH Local LAN ESP8266 boards AND Remote
+         Internet-connected ESP8266 boards (which have no LAN IP).
+      2. Zero HTTP polling overhead -> stable up to 32+ endpoints on ESP32-S3.
+      3. Allows pre-provisioning `board6..board8` (`b6_r1..b8_r4`) right now
+         for true plug-and-play expansion without re-pairing Google Home/Alexa.
+
+--------------------------------------------------------------------------------
+STEP 1: Base Tasmota + MQTT + Matter Enable Backlog
+--------------------------------------------------------------------------------
+Open the ESP32-S3 Tasmota Web UI -> Consoles -> Console, and paste:
+(Replace <PI_LAN_IP>, <MQTT_USER>, <MQTT_PASS> with your actual values)
+
+Backlog DeviceName SmartHome Matter Bridge; MqttHost <PI_LAN_IP>; MqttPort 1883; MqttUser <MQTT_USER>; MqttPassword <MQTT_PASS>; Topic matter_bridge; SetOption3 1; SetOption151 1; Timezone +5:30; WebPassword <STRONG_WEB_UI_PASS>; Restart 1
+
+NOTE ON REMOTE ACCESS (https://matter.kaippulli.sbs):
+  - Reserve a static IP for this ESP32-S3 in your home router DHCP settings
+    (e.g., 192.168.1.60) and point Cloudflare Tunnel `matter.kaippulli.sbs`
+    to `http://192.168.1.60:80`.
+  - Protect `matter.kaippulli.sbs` with Cloudflare Access (Zero Trust) AND the
+    `WebPassword` above so your Tasmota console is never publicly exposed!
+
+Verify after reboot in Console:
+  Status 5   (Check Wi-Fi & IP)
+  Status 6   (Check MQTT connection = Connected)
+
+--------------------------------------------------------------------------------
+STEP 2: Configure 32 Virtual Relay (`v_relay`) Endpoints in Matter UI
+--------------------------------------------------------------------------------
+1. In Tasmota Web UI, go to: Configuration -> Configure Matter
+2. Check "Matter enable" (already enabled via SetOption151 1).
+3. Add 32 endpoints of type `v_relay` (Virtual On/Off Relay) with exact names:
+
+   [Active Board 1 - Living Room]
+     Ep  2 : Type = v_relay | Name = b1_r1
+     Ep  3 : Type = v_relay | Name = b1_r2
+     Ep  4 : Type = v_relay | Name = b1_r3
+     Ep  5 : Type = v_relay | Name = b1_r4
+
+   [Active Board 2 - Master Bedroom]
+     Ep  6 : Type = v_relay | Name = b2_r1
+     Ep  7 : Type = v_relay | Name = b2_r2
+     Ep  8 : Type = v_relay | Name = b2_r3
+     Ep  9 : Type = v_relay | Name = b2_r4
+
+   [Active Board 3 - Kitchen & Dining]
+     Ep 10 : Type = v_relay | Name = b3_r1
+     Ep 11 : Type = v_relay | Name = b3_r2
+     Ep 12 : Type = v_relay | Name = b3_r3
+     Ep 13 : Type = v_relay | Name = b3_r4
+
+   [Active Board 4 - Porch & Exterior]
+     Ep 14 : Type = v_relay | Name = b4_r1
+     Ep 15 : Type = v_relay | Name = b4_r2
+     Ep 16 : Type = v_relay | Name = b4_r3
+     Ep 17 : Type = v_relay | Name = b4_r4
+
+   [Active Board 5 - Guest / Remote Node]
+     Ep 18 : Type = v_relay | Name = b5_r1
+     Ep 19 : Type = v_relay | Name = b5_r2
+     Ep 20 : Type = v_relay | Name = b5_r3
+     Ep 21 : Type = v_relay | Name = b5_r4
+
+   [Reserved Plug-and-Play Board 6]
+     Ep 22 : Type = v_relay | Name = b6_r1
+     Ep 23 : Type = v_relay | Name = b6_r2
+     Ep 24 : Type = v_relay | Name = b6_r3
+     Ep 25 : Type = v_relay | Name = b6_r4
+
+   [Reserved Plug-and-Play Board 7]
+     Ep 26 : Type = v_relay | Name = b7_r1
+     Ep 27 : Type = v_relay | Name = b7_r2
+     Ep 28 : Type = v_relay | Name = b7_r3
+     Ep 29 : Type = v_relay | Name = b7_r4
+
+   [Reserved Plug-and-Play Board 8]
+     Ep 30 : Type = v_relay | Name = b8_r1
+     Ep 31 : Type = v_relay | Name = b8_r2
+     Ep 32 : Type = v_relay | Name = b8_r3
+     Ep 33 : Type = v_relay | Name = b8_r4
+
+4. Save Configuration -> Device reboots and displays the Matter QR Code &
+   11-digit Manual Pairing Code under "Configuration -> Configure Matter".
+
+--------------------------------------------------------------------------------
+STEP 3: Two-Way Sync Verification Commands (Run in ESP32-S3 Console)
+--------------------------------------------------------------------------------
+Test updating endpoint b1_r1 state toward Google Home / Alexa:
+  MtrUpdate {"Name":"b1_r1","Power":1}
+  MtrUpdate {"Name":"b1_r1","Power":0}
+
+Inspect endpoint info:
+  MtrInfo b1_r1
+
+How Two-Way Sync Works Automatically:
+  1. Voice (Google Home / Alexa) -> ESP32-S3 emits on MQTT:
+       stat/matter_bridge/RESULT = {"MtrReceived":{"2":{"Ep":2,"Name":"b1_r1","Power":1}}}
+     -> Raspberry Pi Node.js Hub receives this, looks up `b1_r1` in SQLite,
+        publishes `cmnd/board1/POWER1 ON` -> Board1 turns ON -> Dashboard updates.
+  2. Physical Touch / Dashboard / Cron / WhatsApp API -> Board1 publishes:
+       stat/board1/POWER1 = ON
+     -> Raspberry Pi Node.js Hub updates SQLite + Dashboard and publishes:
+       cmnd/matter_bridge/MtrUpdate = {"Name":"b1_r1","Power":1}
+     -> ESP32-S3 pushes instant Matter attribute report to Google Home & Alexa.
+
+--------------------------------------------------------------------------------
+OPTIONAL FAILSAFE: Berry Script Direct MQTT Fallback (`autoexec.be`)
+--------------------------------------------------------------------------------
+Normally the Node.js Hub routes MtrReceived -> cmnd/boardX/POWERY automatically.
+If you ALSO want ESP32-S3 to route `b1_r1..b8_r4` directly via MQTT even while
+the Node.js container is restarting, save the code below as `autoexec.be` in
+Tasmota: Consoles -> Manage File System -> Create/Upload `autoexec.be`:
+
+# --- BEGIN autoexec.be ---
+import mqtt
+import string
+
+def on_mtr_received(value, trigger, msg)
+  if !msg.contains("MtrReceived") return end
+  var data = msg["MtrReceived"]
+  for key : data.keys()
+    var item = data[key]
+    if type(item) == "instance" && item.contains("Name") && item.contains("Power")
+      var name = str(item["Name"])
+      var pwr = item["Power"] ? "ON" : "OFF"
+      # Parse pattern b<board>_r<relay> (e.g., b1_r1 -> cmnd/board1/POWER1)
+      var parts = string.split(name, "_")
+      if size(parts) == 2 && parts[0][0] == "b" && parts[1][0] == "r"
+        var bnum = parts[0][1..]
+        var rnum = parts[1][1..]
+        mqtt.publish("cmnd/board" + bnum + "/POWER" + rnum, pwr)
+      end
+    end
+  end
+end
+
+tasmota.add_rule("MtrReceived", on_mtr_received)
+# --- END autoexec.be ---
+
+--------------------------------------------------------------------------------
+ADD-ON: ESP32-S3 IR BLASTER (AC & TV Control + Live IR Learning)
+--------------------------------------------------------------------------------
+tasmota32s3 includes IRremoteESP8266 out-of-the-box! Connect:
+  - IR Transmitter LED (via NPN transistor + 100 ohm) -> GPIO14 (IRsend = 1056)
+  - IR Receiver (TSOP1738 / VS1838B)                -> GPIO13 (IRrecv = 1088)
+
+Or select `IRsend` & `IRrecv` from Tasmota Web UI -> Configuration -> Configure Module,
+then set telemetry period and verify:
+  TelePeriod 60
+Point any TV/AC remote at TSOP receiver -> Tasmota publishes `IrReceived` on MQTT
+and the Web Dashboard (`Sensors & IR` tab) displays the captured code live!
+================================================================================

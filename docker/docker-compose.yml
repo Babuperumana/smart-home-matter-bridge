@@ -1,0 +1,83 @@
+services:
+  # ============================================================================
+  # 1. Eclipse Mosquitto MQTT Broker (TCP 1883 + WebSockets 9001)
+  # Auto-provisions /mosquitto/data/passwd from MQTT_USERNAME & MQTT_PASSWORD
+  # so Coolify deployments work out-of-the-box without manual SSH steps.
+  # ============================================================================
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    restart: unless-stopped
+    ports:
+      - "${MQTT_TCP_PORT:-1883}:1883"
+      - "${MQTT_WS_PORT:-9001}:9001"
+    expose:
+      - "1883"
+      - "9001"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    environment:
+      - MQTT_USERNAME=${MQTT_USERNAME:-smarthome}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-changeme_strong_password}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /mosquitto/data /mosquitto/log &&
+        mosquitto_passwd -b -c /mosquitto/data/passwd "$${MQTT_USERNAME}" "$${MQTT_PASSWORD}" &&
+        chown -R 1883:1883 /mosquitto/data /mosquitto/log &&
+        chmod 0700 /mosquitto/data/passwd &&
+        exec /docker-entrypoint.sh /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 1883 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  # ============================================================================
+  # 2. Smart Home Hub (Node.js + Express + Socket.IO + SQLite + Scheduler)
+  # ============================================================================
+  smart-home-hub:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    ports:
+      - "${HUB_HOST_PORT:-3000}:3000"
+    expose:
+      - "3000"
+    volumes:
+      - hub_data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - TZ=${TZ:-Asia/Kolkata}
+      - MQTT_URL=mqtt://mosquitto:1883
+      - MQTT_USERNAME=${MQTT_USERNAME:-smarthome}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-changeme_strong_password}
+      - MATTER_BRIDGE_TOPIC=${MATTER_BRIDGE_TOPIC:-matter_bridge}
+      - MATTER_BRIDGE_TOPICS=${MATTER_BRIDGE_TOPICS:-}
+      - MATTER_BRIDGE_URL=${MATTER_BRIDGE_URL:-}
+      - API_KEY=${API_KEY:-replace_with_32_char_secret_api_key}
+      - CORS_ORIGIN=${CORS_ORIGIN:-https://iot.kaippulli.sbs}
+      - DB_PATH=/app/data/smarthome.db
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
+      - ALERT_WEBHOOK_SECRET=${ALERT_WEBHOOK_SECRET:-}
+      - OFFLINE_ALERT_DELAY_MINUTES=${OFFLINE_ALERT_DELAY_MINUTES:-5}
+      - AUTO_BACKUP_CRON=${AUTO_BACKUP_CRON:-0 3 * * 0}
+      - TASMOTA_WEB_PASSWORD=${TASMOTA_WEB_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  mosquitto_data:
+  mosquitto_log:
+  hub_data:

@@ -1,0 +1,78 @@
+================================================================================
+TASMOTA SLAVE NODE CONFIGURATION (NodeMCU ESP8266 CH340 running tasmota.bin)
+================================================================================
+Hardware Pinout per Board:
+  - Relays : D1 (GPIO5), D2 (GPIO4), D5 (GPIO14), D6 (GPIO12)
+  - Touch  : D7 (GPIO13), D3 (GPIO0), D4 (GPIO2), D0 (GPIO16)
+
+NOTE ON RELAY POLARITY:
+  - Standard Active-LOW 4CH Relay Modules (blue/black optocoupler boards):
+    Use GPIO5 256; GPIO4 257; GPIO14 258; GPIO12 259  (Relay_i1..4)
+  - Active-HIGH Relay Modules:
+    Use GPIO5 224; GPIO4 225; GPIO14 226; GPIO12 227  (Relay1..4)
+  (The templates below use Active-LOW Relay_i1..4 = 256..259, which matches 95%
+   of 4-channel relay modules. Swap to 224..227 if your relays operate inverted.)
+
+NOTE ON TTP223 SWITCHMODE:
+  - If TTP223 Pad A is bridged (Active-LOW, boot-safe on D3/D4): SwitchMode 3
+  - If TTP223 Pad A is open (Active-HIGH momentary):           SwitchMode 4
+  (Templates below use SwitchMode 3 for boot-safe Active-LOW TTP223.)
+
+Replace:
+  <PI_LAN_IP>      -> Raspberry Pi 5 local IP (e.g., 192.168.1.50)
+  <MQTT_USER>      -> Mosquitto username (e.g., smarthome)
+  <MQTT_PASS>      -> Mosquitto password
+
+--------------------------------------------------------------------------------
+BOARD 1: Living Room (Topic: board1) - Single-Line Backlog
+--------------------------------------------------------------------------------
+Backlog Module 18; GPIO5 256; GPIO4 257; GPIO14 258; GPIO12 259; GPIO13 192; GPIO0 193; GPIO2 194; GPIO16 195; SwitchMode1 3; SwitchMode2 3; SwitchMode3 3; SwitchMode4 3; SwitchDebounce 50; SetOption114 0; SetOption59 1; SaveState 1; SaveData 1; PowerOnState 3; DeviceName Living Room Board; FriendlyName1 Main Ceiling Light; FriendlyName2 Living Room Fan; FriendlyName3 TV Media Socket; FriendlyName4 Ambient Strip; MqttHost <PI_LAN_IP>; MqttPort 1883; MqttUser <MQTT_USER>; MqttPassword <MQTT_PASS>; Topic board1; Timezone +5:30; Timers 1; Timer1 {"Enable":1,"Mode":0,"Time":"18:30","Window":0,"Days":"1111111","Repeat":1,"Output":4,"Action":1}; Timer2 {"Enable":1,"Mode":0,"Time":"23:00","Window":0,"Days":"1111111","Repeat":1,"Output":4,"Action":0}; Restart 1
+
+--------------------------------------------------------------------------------
+BOARD 2: Master Bedroom (Topic: board2) - Single-Line Backlog
+--------------------------------------------------------------------------------
+Backlog Module 18; GPIO5 256; GPIO4 257; GPIO14 258; GPIO12 259; GPIO13 192; GPIO0 193; GPIO2 194; GPIO16 195; SwitchMode1 3; SwitchMode2 3; SwitchMode3 3; SwitchMode4 3; SwitchDebounce 50; SetOption114 0; SetOption59 1; SaveState 1; SaveData 1; PowerOnState 3; DeviceName Master Bedroom Board; FriendlyName1 Bedroom Main Light; FriendlyName2 Bedroom Ceiling Fan; FriendlyName3 Bedside Lamp; FriendlyName4 AC Heavy Plug; MqttHost <PI_LAN_IP>; MqttPort 1883; MqttUser <MQTT_USER>; MqttPassword <MQTT_PASS>; Topic board2; Timezone +5:30; Timers 1; Restart 1
+
+--------------------------------------------------------------------------------
+BOARD 3: Kitchen & Dining (Topic: board3) - Single-Line Backlog
+--------------------------------------------------------------------------------
+Backlog Module 18; GPIO5 256; GPIO4 257; GPIO14 258; GPIO12 259; GPIO13 192; GPIO0 193; GPIO2 194; GPIO16 195; SwitchMode1 3; SwitchMode2 3; SwitchMode3 3; SwitchMode4 3; SwitchDebounce 50; SetOption114 0; SetOption59 1; SaveState 1; SaveData 1; PowerOnState 3; DeviceName Kitchen Board; FriendlyName1 Kitchen Tube Light; FriendlyName2 Exhaust Fan; FriendlyName3 Dining Light; FriendlyName4 Mixer Plug; MqttHost <PI_LAN_IP>; MqttPort 1883; MqttUser <MQTT_USER>; MqttPassword <MQTT_PASS>; Topic board3; Timezone +5:30; Timers 1; Restart 1
+
+--------------------------------------------------------------------------------
+BOARD 4: Porch & Exterior (Topic: board4) - Single-Line Backlog
+--------------------------------------------------------------------------------
+Backlog Module 18; GPIO5 256; GPIO4 257; GPIO14 258; GPIO12 259; GPIO13 192; GPIO0 193; GPIO2 194; GPIO16 195; SwitchMode1 3; SwitchMode2 3; SwitchMode3 3; SwitchMode4 3; SwitchDebounce 50; SetOption114 0; SetOption59 1; SaveState 1; SaveData 1; PowerOnState 3; DeviceName Porch Exterior Board; FriendlyName1 Sit-out Porch Light; FriendlyName2 Gate Pillar Lights; FriendlyName3 Carport Floodlight; FriendlyName4 Garden Water Pump; MqttHost <PI_LAN_IP>; MqttPort 1883; MqttUser <MQTT_USER>; MqttPassword <MQTT_PASS>; Topic board4; Timezone +5:30; Timers 1; Timer1 {"Enable":1,"Mode":0,"Time":"18:15","Window":0,"Days":"1111111","Repeat":1,"Output":1,"Action":1}; Timer2 {"Enable":1,"Mode":0,"Time":"06:00","Window":0,"Days":"1111111","Repeat":1,"Output":1,"Action":0}; Restart 1
+
+--------------------------------------------------------------------------------
+BOARD 5: Guest / Remote Node (Topic: board5) - Single-Line Backlog
+--------------------------------------------------------------------------------
+(For Local LAN or VPN/Tailscale/WireGuard Subnet or Custom TLS 8883 Port Forward)
+Backlog Module 18; GPIO5 256; GPIO4 257; GPIO14 258; GPIO12 259; GPIO13 192; GPIO0 193; GPIO2 194; GPIO16 195; SwitchMode1 3; SwitchMode2 3; SwitchMode3 3; SwitchMode4 3; SwitchDebounce 50; SetOption114 0; SetOption59 1; SaveState 1; SaveData 1; PowerOnState 3; DeviceName Guest Remote Board; FriendlyName1 Guest Room Light; FriendlyName2 Guest Room Fan; FriendlyName3 Corridor Night Lamp; FriendlyName4 Remote Gate Aux; MqttHost <PI_LAN_IP_OR_VPN_HOST>; MqttPort 1883; MqttUser <MQTT_USER>; MqttPassword <MQTT_PASS>; Topic board5; Timezone +5:30; Timers 1; Restart 1
+
+--------------------------------------------------------------------------------
+FUTURE PLUG-AND-PLAY BOARDS (board6 through board20)
+--------------------------------------------------------------------------------
+To add any new board (board6..board20), just change `Topic boardN` and
+`DeviceName` in the Backlog template above, then add the board in the
+Web Dashboard (https://iot.kaippulli.sbs -> Device Manager -> Add Board).
+No Coolify server changes or restarts are needed!
+
+NOTE ON LAST-STATE MEMORY (Power Cut / Reboot Recovery):
+  - `SaveState 1; SaveData 1; PowerOnState 3` saves every switch change to
+    flash within 1 second and restores the exact last ON/OFF state after
+    any power failure (whether triggered by TTP223, Web UI, or Google Home).
+
+--------------------------------------------------------------------------------
+OPTIONAL ADD-ON SENSORS (Water Tank Auto-Cut-off & PZEM-004T Energy Monitor)
+--------------------------------------------------------------------------------
+1) Water Tank Ultrasonic (HC-SR04 / JSN-SR04T) on any board (e.g., board4):
+   In Tasmota UI -> Configuration -> Configure Module:
+     - Assign free pins (or on a dedicated sensor board) to `SR04 Trig` & `SR04 Echo`
+     - Run `TelePeriod 10` in Console so tank % updates every 10 seconds.
+   Our Hub automatically turns OFF `board4 CH4` (Water Pump) when tank reaches 95%!
+
+2) Energy Monitoring (PZEM-004T v3) on Main Distribution Board:
+   In Tasmota UI -> Configuration -> Configure Module (use `tasmota-sensors.bin`):
+     - `PZEM0XX Tx` & `PZEM016 Rx` -> Run `TelePeriod 15`
+   Our Hub displays live V, A, W, kWh and sends alerts above threshold Watts.
+================================================================================
