@@ -5,7 +5,9 @@ services:
   # so Coolify deployments work out-of-the-box without manual SSH steps.
   # ============================================================================
   mosquitto:
-    image: eclipse-mosquitto:2.0
+    build:
+      context: .
+      dockerfile: mosquitto/Dockerfile
     restart: unless-stopped
     ports:
       - "${MQTT_TCP_PORT:-1883}:1883"
@@ -14,20 +16,11 @@ services:
       - "1883"
       - "9001"
     volumes:
-      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
     environment:
       - MQTT_USERNAME=${MQTT_USERNAME:-smarthome}
       - MQTT_PASSWORD=${MQTT_PASSWORD:-changeme_strong_password}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        mkdir -p /mosquitto/data /mosquitto/log &&
-        mosquitto_passwd -b -c /mosquitto/data/passwd "$${MQTT_USERNAME}" "$${MQTT_PASSWORD}" &&
-        chown -R 1883:1883 /mosquitto/data /mosquitto/log &&
-        chmod 0700 /mosquitto/data/passwd &&
-        exec /docker-entrypoint.sh /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 1883 || exit 1"]
       interval: 30s
