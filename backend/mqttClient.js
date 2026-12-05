@@ -119,8 +119,10 @@ function handleRelayStateUpdate(boardTopic, channel, isOn, overrideSource = null
 
 /**
  * Parses MtrReceived payloads emitted by Tasmota ESP32-S3 when Google Home/Alexa acts.
- * Handles both nested (`{"MtrReceived":{"2":{"Ep":2,"Name":"b1_r1","Power":1}}}`)
- * and flat (`{"MtrReceived":{"Ep":2,"Name":"b1_r1","Power":1}}`) Tasmota JSON shapes.
+ * Handles all Tasmota JSON shapes:
+ *   1) {"MtrReceived":{"2":{"Ep":2,"Name":"b1_r1","Power":1}}}
+ *   2) {"MtrReceived":{"b1_r1":{"Power":1}}}
+ *   3) {"MtrReceived":{"Ep":2,"Name":"b1_r1","Power":1}}
  */
 function handleMatterReceived(mtrReceivedObj) {
   if (!mtrReceivedObj || typeof mtrReceivedObj !== 'object') return;
@@ -129,9 +131,9 @@ function handleMatterReceived(mtrReceivedObj) {
   if (mtrReceivedObj.Name !== undefined || mtrReceivedObj.Power !== undefined) {
     entries.push(mtrReceivedObj);
   } else {
-    for (const val of Object.values(mtrReceivedObj)) {
+    for (const [key, val] of Object.entries(mtrReceivedObj)) {
       if (val && typeof val === 'object') {
-        entries.push(val);
+        entries.push({ ...val, Name: val.Name || key });
       }
     }
   }
@@ -164,12 +166,13 @@ function handleIncomingMessage(topic, payloadBuffer) {
   const [prefix, deviceTopic, leaf] = parts;
   const matterBridgeTopics = getMatterBridgeTopics();
 
-  // 1. Handle Matter Bridge events (`stat/matter_bridge/RESULT`, `tele/matter_bridge/RESULT`, etc.)
+  // 1. Handle Matter Bridge events (`stat/matter_bridge/COMMAND`, `stat/matter_bridge/RESULT`, `tele/...`)
   if ((prefix === 'stat' || prefix === 'tele') && matterBridgeTopics.includes(deviceTopic)) {
-    if (leaf === 'RESULT') {
+    if (leaf === 'RESULT' || leaf === 'COMMAND') {
       try {
         const json = JSON.parse(raw);
         if (json.MtrReceived) {
+          console.log(`[Matter RX] ${topic}: ${raw}`);
           handleMatterReceived(json.MtrReceived);
         }
         if (json.IrReceived && ioRef) {
@@ -448,6 +451,7 @@ function initMqtt(io) {
       'stat/+/POWER7',
       'stat/+/POWER8',
       'stat/+/RESULT',
+      'stat/+/COMMAND',
       'stat/+/STATUS5',
       'stat/+/STATUS11',
       'tele/+/LWT',
@@ -455,6 +459,7 @@ function initMqtt(io) {
       'tele/+/SENSOR',
       'tele/+/INFO2',
       'tele/+/RESULT',
+      'tele/+/COMMAND',
     ];
 
     client.subscribe(subscriptions, { qos: 1 }, (err) => {
